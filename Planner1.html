@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Father's Personal Planner</title>
+  <style>
+    /* #region Design Tokens (Colors, Spacing, Radius) */
+    :root {
+      --bg: #f6f4ef;
+      --panel: #ffffff;
+      --soft: #fbfaf7;
+      --text: #2d3238;
+      --muted: #66717c;
+      --line: #dedbd2;
+      --primary: #346f74;
+      --primary-dark: #24585d;
+      --primary-soft: #e6f1f1;
+      --danger: #b84d4d;
+      --danger-soft: #f8e8e5;
+      --warning: #8a6522;
+      --warning-soft: #fff4d7;
+      --orange: #9a6430;
+      --orange-soft: #f8eadc;
+      --green: #327658;
+      --green-soft: #e5f2eb;
+      --gray-soft: #ecebea;
+      --shadow: 0 8px 24px rgba(45, 50, 56, 0.08);
+      --radius: 8px;
+      --touch: 46px;
+    }
+
+    /* #endregion */
+
+    /* #region Base Resets, Typography & Buttons */
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 16px;
+      letter-spacing: 0;
+    }
+
+    body.rtl {
+      direction: rtl;
+      font-family: Arial, "Noto Sans Hebrew", sans-serif;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    button, select, input, textarea {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    button {
+      min-height: var(--touch);
+      padding: 10px 14px;
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:hover { border-color: #c6c0b5; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(52, 111, 116, 0.24);
+      outline-offset: 2px;
+    }
+
+    .primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .primary:hover { background: var(--primary-dark); }
+    .danger { color: var(--danger); border-color: #e7c7c2; background: var(--danger-soft); }
+    .ghost { background: transparent; }
+    .small { min-height: 38px; padding: 7px 10px; font-size: 0.92rem; }
+
+    /* #endregion */
+
+    /* #region Layout Shell, Header & View Tabs */
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 14px 12px 92px;
+    }
+
+    header {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      line-height: 1.12;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .language-select {
+      min-height: var(--touch);
+      min-width: 118px;
+      background: var(--panel);
+      color: var(--text);
+      padding: 0 10px;
+    }
+
+    .view-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      background: #ebe8df;
+      padding: 5px;
+      border-radius: var(--radius);
+    }
+
+    .view-tab {
+      min-height: 42px;
+      padding: 8px 4px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .view-tab.active {
+      background: var(--panel);
+      color: var(--primary-dark);
+      box-shadow: 0 2px 8px rgba(45, 50, 56, 0.08);
+    }
+
+    .period-nav {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .period-title {
+      text-align: center;
+      font-weight: 800;
+      line-height: 1.25;
+      min-width: 0;
+    }
+
+    .today-btn { padding-inline: 12px; }
+
+    /* #endregion */
+
+    /* #region Panels, Dashboard & Statistics Cards */
+    .grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .panel, .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      padding: 14px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 10px;
+    }
+
+    .section-title h2, .section-title h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .muted { color: var(--muted); }
+    .empty { color: var(--muted); padding: 14px 0; }
+
+    .dashboard {
+      background: var(--primary-soft);
+      border-color: #c9dfdf;
+    }
+
+    .today-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .quick-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .quick-stat {
+      background: rgba(255,255,255,0.72);
+      border: 1px solid #d6e6e6;
+      border-radius: var(--radius);
+      padding: 10px;
+      min-width: 0;
+    }
+
+    .quick-stat strong {
+      display: block;
+      font-size: 1.12rem;
+      margin-bottom: 2px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 10px;
+      min-height: 70px;
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 1.25rem;
+      margin-bottom: 4px;
+    }
+
+    /* #endregion */
+
+    /* #region Arrangement Cards, Tags & Priority Colors */
+    .arrangements {
+      display: grid;
+      gap: 10px;
+    }
+
+    .arrangement {
+      border: 1px solid var(--line);
+      border-left: 6px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 12px;
+      background: var(--panel);
+      display: grid;
+      gap: 9px;
+    }
+
+    body.rtl .arrangement {
+      border-left-width: 1px;
+      border-right: 6px solid var(--primary);
+    }
+
+    .arrangement.conflict { background: var(--danger-soft); border-color: #e7c7c2; }
+    .arrangement.overdue { background: var(--warning-soft); border-color: #ead69c; }
+    .arrangement.completed { background: var(--green-soft); }
+
+    .arrangement-top {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .time-pill {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 7px 8px;
+      font-weight: 800;
+      min-width: 72px;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .arrangement-title {
+      margin: 0 0 4px;
+      font-size: 1.05rem;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 0.84rem;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .priority-doFirst { background: var(--danger-soft); border-color: #e9c5c0; color: #7f2f2f; }
+    .priority-schedule { background: var(--warning-soft); border-color: #ecd28b; color: #755316; }
+    .priority-delegate { background: var(--orange-soft); border-color: #e5c8ab; color: #75471b; }
+    .priority-eliminate { background: var(--gray-soft); color: #565b61; }
+    .completed-tag { background: var(--green-soft); color: var(--green); border-color: #bedfcd; }
+    .conflict-tag { background: var(--danger-soft); color: var(--danger); border-color: #e7c7c2; }
+
+    .notes {
+      color: var(--muted);
+      line-height: 1.4;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    /* #endregion */
+
+    /* #region Form Fields */
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    label {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      min-height: var(--touch);
+      padding: 10px;
+      background: var(--panel);
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    /* #endregion */
+
+    /* #region Month Calendar Grid */
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .weekday {
+      text-align: center;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 6px 0;
+    }
+
+    .day-cell {
+      min-height: 52px;
+      padding: 5px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--panel);
+      display: grid;
+      align-content: start;
+      gap: 3px;
+      text-align: start;
+    }
+
+    .day-cell.other { opacity: 0.42; }
+    .day-cell.today { border-color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary-soft); }
+    .day-cell.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .day-cell.has-conflict { background: var(--danger-soft); }
+    .day-cell.has-overdue { box-shadow: inset 0 -4px 0 var(--warning); }
+    .day-number { font-weight: 800; }
+    .dots { display: flex; gap: 3px; flex-wrap: wrap; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+    .day-cell.selected .dot { background: #fff; }
+
+    /* #endregion */
+
+    /* #region Week / Quarter / Year Blocks & Mini-Month */
+    .week-day, .month-detail, .quarter-month, .year-month {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .week-day.today { border-color: var(--primary); background: var(--primary-soft); }
+    .day-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-weight: 800;
+    }
+
+    .mini-month {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      margin-top: 8px;
+    }
+
+    .mini-day {
+      min-height: 24px;
+      border-radius: 5px;
+      background: var(--soft);
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      border: 1px solid transparent;
+    }
+
+    .mini-day.has { border-color: var(--primary); background: var(--primary-soft); }
+    .mini-day.conflict { border-color: #dfaaa4; background: var(--danger-soft); }
+    .mini-day.today { outline: 2px solid var(--primary); }
+    .mini-day.blank { background: transparent; }
+
+    /* #endregion */
+
+    /* #region Overview Cards, Notices & Reminder Bar */
+    .overview-card {
+      background: #fff9e8;
+      border: 1px solid #e6d197;
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .overview-card summary {
+      cursor: pointer;
+      font-weight: 800;
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+    }
+
+    .notice {
+      border-radius: var(--radius);
+      border: 1px solid #e7c7c2;
+      background: var(--danger-soft);
+      color: #763232;
+      padding: 10px;
+      line-height: 1.4;
+    }
+
+    .reminder-bar {
+      border-radius: var(--radius);
+      border: 1px solid #c9dfdf;
+      background: var(--primary-soft);
+      padding: 10px;
+      color: var(--primary-dark);
+    }
+
+    /* #endregion */
+
+    /* #region Floating Add Button, Modal & Form Utilities */
+    .fab {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 20;
+      min-width: 158px;
+      min-height: 56px;
+      box-shadow: 0 10px 28px rgba(36, 88, 93, 0.28);
+      border-radius: 999px;
+      font-size: 1rem;
+    }
+
+    body.rtl .fab {
+      right: auto;
+      left: 16px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      background: rgba(45, 50, 56, 0.34);
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open { display: grid; align-items: end; }
+
+    .modal {
+      background: var(--panel);
+      border-radius: 12px 12px 0 0;
+      padding: 14px;
+      width: min(660px, 100%);
+      margin: auto auto 0;
+      box-shadow: 0 20px 50px rgba(45, 50, 56, 0.24);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-header h2 { margin: 0; font-size: 1.18rem; }
+    .form-grid { display: grid; gap: 10px; }
+    .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .category-create { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+    .form-actions { display: grid; gap: 8px; margin-top: 12px; }
+    .error { color: var(--danger); font-weight: 700; line-height: 1.4; }
+    .hidden { display: none !important; }
+
+    /* #endregion */
+
+    /* #region Responsive Breakpoints */
+    @media (min-width: 720px) {
+      .app { padding: 24px 20px 44px; }
+      header { grid-template-columns: 1fr auto; align-items: end; }
+      .view-tabs { width: 520px; }
+      .main-layout { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.8fr); align-items: start; }
+      .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      aside .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .actions { grid-template-columns: repeat(4, auto); justify-content: start; }
+      .modal-backdrop.open { align-items: center; }
+      .modal { border-radius: 12px; margin: auto; }
+      .form-actions { grid-template-columns: 1fr auto auto; align-items: center; }
+      .quarter-grid { grid-template-columns: repeat(3, 1fr); }
+      .year-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    @media (max-width: 380px) {
+      h1 { font-size: 1.35rem; }
+      .view-tab { font-size: 0.86rem; }
+      .period-nav { grid-template-columns: 1fr; }
+      .period-title { order: -1; }
+      .form-row { grid-template-columns: 1fr; }
+      .category-create { grid-template-columns: 1fr; }
+      .quick-stats { grid-template-columns: 1fr; }
+    }
+    /* #endregion */
+
+  </style>
+</head>
+<body>
+  <div class="app">
+  <!-- #region Header: Title, Language Selector & View Tabs -->
+    <header>
+      <div>
+        <div class="topbar">
+          <div>
+            <h1 data-i18n="appTitle">Personal Planner</h1>
+            <p class="subtitle" data-i18n="appSubtitle">Simple plans for days, weeks, months, quarters, and years.</p>
+          </div>
+          <select id="languageSelect" class="language-select" aria-label="Language">
+            <option value="en">English</option>
+            <option value="he">עברית</option>
+            <option value="ru">Русский</option>
+          </select>
+        </div>
+      </div>
+      <nav class="view-tabs" aria-label="Planner views" id="viewTabs"></nav>
+    </header>
+
+  <!-- #endregion -->
+
+  <!-- #region Special Overview, Today Dashboard & Period Navigation -->
+    <section id="specialOverview" class="grid"></section>
+
+    <section class="panel dashboard" id="todayDashboard"></section>
+
+    <div class="period-nav">
+      <button id="prevBtn" type="button" aria-label="Previous period">‹</button>
+      <div>
+        <div id="periodTitle" class="period-title"></div>
+        <button id="todayBtn" class="today-btn small" type="button" data-i18n="today">Today</button>
+      </div>
+      <button id="nextBtn" type="button" aria-label="Next period">›</button>
+    </div>
+
+  <!-- #endregion -->
+
+  <!-- #region Main Layout: Calendar View & Sidebar (Stats / Upcoming / Overdue) -->
+    <main class="grid main-layout">
+      <div class="grid">
+        <section class="panel">
+          <div class="section-title">
+            <h2 id="mainViewTitle"></h2>
+          </div>
+          <div id="mainView"></div>
+        </section>
+      </div>
+
+      <aside class="grid">
+        <section class="panel">
+          <div class="section-title"><h3 data-i18n="statistics">Statistics</h3></div>
+          <div id="stats" class="stats-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="section-title"><h3 data-i18n="upcoming">Upcoming</h3></div>
+          <div id="reminders"></div>
+          <div id="upcoming"></div>
+        </section>
+
+        <section class="panel">
+          <div class="section-title"><h3 data-i18n="overdue">Overdue</h3></div>
+          <div id="overdueList"></div>
+        </section>
+
+      </aside>
+    </main>
+  </div>
+
+  <!-- #endregion -->
+
+  <!-- #region Floating Add Button & Add/Edit Arrangement Modal -->
+  <button id="addBtn" class="primary fab" type="button" data-i18n="addArrangement">+ Add</button>
+
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form id="arrangementForm" class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle" data-i18n="addArrangement">Add arrangement</h2>
+        <button id="closeModalBtn" class="small" type="button" aria-label="Close">×</button>
+      </div>
+      <div id="formError" class="error" role="alert"></div>
+      <input type="hidden" id="arrangementId">
+      <input type="hidden" id="occurrenceDateInput">
+      <div class="form-grid">
+        <div class="field">
+          <label for="titleInput" data-i18n="title">Title</label>
+          <input id="titleInput" required maxlength="120">
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="dateInput" data-i18n="date">Date</label>
+            <input id="dateInput" type="date" required>
+          </div>
+          <div class="field">
+            <label for="completedInput" data-i18n="completionStatus">Completion status</label>
+            <select id="completedInput">
+              <option value="false" data-i18n="incomplete">Incomplete</option>
+              <option value="true" data-i18n="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="startInput" data-i18n="startTime">Start time</label>
+            <input id="startInput" type="time">
+          </div>
+          <div class="field">
+            <label for="endInput" data-i18n="endTime">End time</label>
+            <input id="endInput" type="time">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="categoryInput" data-i18n="category">Category</label>
+            <select id="categoryInput"></select>
+          </div>
+          <div id="editScopeField" class="field hidden">
+            <label for="editScopeInput" data-i18n="applyTo">Apply to</label>
+            <select id="editScopeInput">
+              <option value="one" data-i18n="thisOccurrence">This occurrence only</option>
+              <option value="future" data-i18n="futureOccurrences">This and future occurrences</option>
+              <option value="all" data-i18n="allOccurrences">All occurrences</option>
+            </select>
+          </div>
+        </div>
+        <div id="customCategoryField" class="category-create hidden">
+          <div class="field">
+            <label for="customCategoryInput" data-i18n="newCategoryName">New category name</label>
+            <input id="customCategoryInput" maxlength="40">
+          </div>
+          <button id="createCategoryBtn" type="button" class="small primary" data-i18n="createCategory">Create</button>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="priorityInput" data-i18n="priority">Priority</label>
+            <select id="priorityInput"></select>
+          </div>
+          <div class="field">
+            <label for="reminderInput" data-i18n="reminder">Reminder</label>
+            <select id="reminderInput"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="recurrenceInput" data-i18n="recurrence">Recurrence</label>
+          <select id="recurrenceInput"></select>
+        </div>
+        <div id="customRecurrenceFields" class="form-row hidden">
+          <div class="field">
+            <label for="customRecurrenceKind" data-i18n="customRepeat">Custom repeat</label>
+            <select id="customRecurrenceKind">
+              <option value="weekday" data-i18n="everyWeekday">Every weekday</option>
+              <option value="weeklyDay" data-i18n="sameWeekday">Same weekday</option>
+              <option value="monthlyDate" data-i18n="sameMonthDay">Same day each month</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="recurrenceUntilInput" data-i18n="repeatUntil">Repeat until</label>
+            <input id="recurrenceUntilInput" type="date">
+          </div>
+        </div>
+        <div class="field">
+          <label for="notesInput" data-i18n="notes">Notes</label>
+          <textarea id="notesInput" maxlength="900"></textarea>
+        </div>
+      </div>
+      <div id="conflictWarning" class="notice hidden"></div>
+      <div class="form-actions">
+        <button class="primary" type="submit" data-i18n="save">Save</button>
+        <button id="deleteFromModalBtn" class="danger hidden" type="button" data-i18n="delete">Delete</button>
+        <button id="cancelModalBtn" type="button" data-i18n="cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- #endregion -->
+
+  <script>
+    "use strict";
+
+    // #region Configuration & Constants
+    const STORAGE_KEY = "fatherPlanner.v1";
+    const SETTINGS_KEY = "fatherPlanner.settings.v1";
+    const VIEWS = ["day", "week", "month", "quarter", "year"];
+    const PRIORITIES = ["doFirst", "schedule", "delegate", "eliminate"];
+    const DEFAULT_CATEGORIES = ["Work", "Family", "Personal", "Appointment", "Other"];
+    const CATEGORY_COLORS = {
+      Work: "#346f74",
+      Family: "#6f7f3b",
+      Personal: "#7667a8",
+      Appointment: "#a05a51",
+      Other: "#697078"
+    };
+
+    // #endregion
+
+    // #region Translations & Calendar Names (i18n)
+    const I18N = {
+      en: {
+        appTitle: "Personal Planner",
+        appSubtitle: "Simple plans for days, weeks, months, quarters, and years.",
+        day: "Day", week: "Week", month: "Month", quarter: "Quarter", year: "Year",
+        today: "Today", addArrangement: "+ Add", editArrangement: "Edit arrangement",
+        statistics: "Statistics", upcoming: "Upcoming", overdue: "Overdue", date: "Date",
+        category: "Category", priority: "Priority",
+        title: "Title", completionStatus: "Completion status", incomplete: "Incomplete",
+        completed: "Completed", startTime: "Start time", endTime: "End time", customCategory: "+ Create category",
+        newCategoryName: "New category name", createCategory: "Create", applyTo: "Apply to",
+        thisOccurrence: "This occurrence only", futureOccurrences: "This and future occurrences", allOccurrences: "All occurrences",
+        reminder: "Reminder", recurrence: "Recurrence", customRepeat: "Custom repeat", repeatUntil: "Repeat until",
+        notes: "Notes", save: "Save", delete: "Delete", cancel: "Cancel", close: "Close",
+        total: "Total", completion: "Completion", plannedTime: "Planned time", conflicts: "Conflicts",
+        doFirst: "Do First", schedule: "Schedule", delegate: "Delegate", eliminate: "Eliminate",
+        none: "None", atTime: "At arrangement time", min5: "5 minutes before", min15: "15 minutes before",
+        min30: "30 minutes before", hour1: "1 hour before", day1: "1 day before",
+        noRepeat: "No recurrence", daily: "Daily", weekly: "Weekly", monthly: "Monthly", custom: "Custom",
+        everyWeekday: "Every weekday", sameWeekday: "Same weekday", sameMonthDay: "Same day each month",
+        tomorrow: "Tomorrow",
+        noPlans: "No arrangements for this period.", noUpcoming: "No upcoming arrangements.",
+        noOverdue: "No overdue arrangements.", next: "Next", markDone: "Mark completed",
+        markOpen: "Mark incomplete", edit: "Edit", duplicate: "Duplicate", move: "Move",
+        deleteConfirm: "Delete this arrangement?", deleteOneConfirm: "Delete this occurrence?", deleteFutureConfirm: "Delete this and future occurrences?", deleteAllConfirm: "Delete all occurrences?", titleRequired: "Title is required.",
+        dateRequired: "Date is required.", invalidDate: "Please choose a valid date.",
+        invalidTime: "End time must be after start time.", invalidRecurrence: "Please check the recurrence settings.",
+        conflictWarning: "This overlaps with:", conflictSaved: "Conflict allowed. This arrangement overlaps with:",
+        containsConflict: "Conflict", containsOverdue: "Overdue", reminderSoon: "Reminder soon:",
+        notificationAsk: "Enable browser notifications", notificationNote: "Browser notifications only work while the site is open or recently active.",
+        yearOverview: "New year overview", quarterOverview: "Quarter overview", previousYear: "Previous year",
+        previousQuarter: "Previous quarter", newYear: "New year", newQuarter: "New quarter",
+        selectedDay: "Selected day", arrangements: "arrangements", hours: "h", minutes: "m",
+        malformedStorage: "Stored planner data was damaged, so the planner started with a clean list.",
+        movePrompt: "Move to date (YYYY-MM-DD):", noTime: "No time", selectedDatePlans: "Selected date arrangements"
+      },
+      he: {
+        appTitle: "יומן אישי",
+        appSubtitle: "תכנון פשוט ליום, שבוע, חודש, רבעון ושנה.",
+        day: "יום", week: "שבוע", month: "חודש", quarter: "רבעון", year: "שנה",
+        today: "היום", addArrangement: "+ הוסף", editArrangement: "עריכת סידור",
+        statistics: "סטטיסטיקה", upcoming: "קרובים", overdue: "באיחור", date: "תאריך",
+        category: "קטגוריה", priority: "עדיפות",
+        title: "כותרת", completionStatus: "מצב השלמה", incomplete: "לא הושלם",
+        completed: "הושלם", startTime: "שעת התחלה", endTime: "שעת סיום", customCategory: "+ צור קטגוריה",
+        newCategoryName: "שם קטגוריה חדשה", createCategory: "צור", applyTo: "החל על",
+        thisOccurrence: "מופע זה בלבד", futureOccurrences: "מופע זה והבאים", allOccurrences: "כל המופעים",
+        reminder: "תזכורת", recurrence: "חזרה", customRepeat: "חזרה מותאמת", repeatUntil: "חזור עד",
+        notes: "הערות", save: "שמור", delete: "מחק", cancel: "ביטול", close: "סגור",
+        total: "סה״כ", completion: "השלמה", plannedTime: "זמן מתוכנן", conflicts: "התנגשויות",
+        doFirst: "עשה קודם", schedule: "תזמן", delegate: "האצל", eliminate: "וותר",
+        none: "ללא", atTime: "בזמן הסידור", min5: "5 דקות לפני", min15: "15 דקות לפני",
+        min30: "30 דקות לפני", hour1: "שעה לפני", day1: "יום לפני",
+        noRepeat: "ללא חזרה", daily: "יומי", weekly: "שבועי", monthly: "חודשי", custom: "מותאם",
+        everyWeekday: "כל יום חול", sameWeekday: "אותו יום בשבוע", sameMonthDay: "אותו יום בחודש",
+        tomorrow: "מחר",
+        noPlans: "אין סידורים לתקופה זו.", noUpcoming: "אין סידורים קרובים.",
+        noOverdue: "אין סידורים באיחור.", next: "הבא", markDone: "סמן כהושלם",
+        markOpen: "סמן כלא הושלם", edit: "ערוך", duplicate: "שכפל", move: "העבר",
+        deleteConfirm: "למחוק את הסידור?", deleteOneConfirm: "למחוק את המופע הזה?", deleteFutureConfirm: "למחוק את המופע הזה ואת הבאים?", deleteAllConfirm: "למחוק את כל המופעים?", titleRequired: "חובה להזין כותרת.",
+        dateRequired: "חובה לבחור תאריך.", invalidDate: "יש לבחור תאריך תקין.",
+        invalidTime: "שעת הסיום חייבת להיות אחרי שעת ההתחלה.", invalidRecurrence: "בדוק את הגדרות החזרה.",
+        conflictWarning: "יש חפיפה עם:", conflictSaved: "ההתנגשות נשמרה. יש חפיפה עם:",
+        containsConflict: "התנגשות", containsOverdue: "באיחור", reminderSoon: "תזכורת קרובה:",
+        notificationAsk: "אפשר התראות דפדפן", notificationNote: "התראות דפדפן פועלות רק כשהאתר פתוח או פעיל לאחרונה.",
+        yearOverview: "סקירת שנה חדשה", quarterOverview: "סקירת רבעון", previousYear: "השנה הקודמת",
+        previousQuarter: "הרבעון הקודם", newYear: "שנה חדשה", newQuarter: "רבעון חדש",
+        selectedDay: "היום שנבחר", arrangements: "סידורים", hours: "ש", minutes: "דק",
+        malformedStorage: "נתוני היומן שנשמרו היו פגומים, לכן היומן נפתח כרשימה נקייה.",
+        movePrompt: "העבר לתאריך (YYYY-MM-DD):", noTime: "ללא שעה", selectedDatePlans: "סידורי התאריך שנבחר"
+      },
+      ru: {
+        appTitle: "Личный планер",
+        appSubtitle: "Простое планирование дня, недели, месяца, квартала и года.",
+        day: "День", week: "Неделя", month: "Месяц", quarter: "Квартал", year: "Год",
+        today: "Сегодня", addArrangement: "+ Добавить", editArrangement: "Редактировать",
+        statistics: "Статистика", upcoming: "Ближайшие", overdue: "Просрочено", date: "Дата",
+        category: "Категория", priority: "Приоритет",
+        title: "Название", completionStatus: "Выполнение", incomplete: "Не выполнено",
+        completed: "Выполнено", startTime: "Начало", endTime: "Окончание", customCategory: "+ Создать категорию",
+        newCategoryName: "Новая категория", createCategory: "Создать", applyTo: "Применить к",
+        thisOccurrence: "Только это событие", futureOccurrences: "Это и будущие события", allOccurrences: "Все события",
+        reminder: "Напоминание", recurrence: "Повтор", customRepeat: "Свой повтор", repeatUntil: "Повторять до",
+        notes: "Заметки", save: "Сохранить", delete: "Удалить", cancel: "Отмена", close: "Закрыть",
+        total: "Всего", completion: "Выполнение", plannedTime: "Запланировано", conflicts: "Конфликты",
+        doFirst: "Сделать сначала", schedule: "Запланировать", delegate: "Поручить", eliminate: "Исключить",
+        none: "Нет", atTime: "В момент события", min5: "За 5 минут", min15: "За 15 минут",
+        min30: "За 30 минут", hour1: "За 1 час", day1: "За 1 день",
+        noRepeat: "Без повтора", daily: "Ежедневно", weekly: "Еженедельно", monthly: "Ежемесячно", custom: "Свой",
+        everyWeekday: "Каждый будний день", sameWeekday: "Тот же день недели", sameMonthDay: "Тот же день месяца",
+        tomorrow: "Завтра",
+        noPlans: "Нет дел на этот период.", noUpcoming: "Нет ближайших дел.",
+        noOverdue: "Нет просроченных дел.", next: "Следующее", markDone: "Отметить выполненным",
+        markOpen: "Отметить невыполненным", edit: "Изменить", duplicate: "Дублировать", move: "Перенести",
+        deleteConfirm: "Удалить это дело?", deleteOneConfirm: "Удалить это событие?", deleteFutureConfirm: "Удалить это и будущие события?", deleteAllConfirm: "Удалить все события?", titleRequired: "Название обязательно.",
+        dateRequired: "Дата обязательна.", invalidDate: "Выберите правильную дату.",
+        invalidTime: "Окончание должно быть позже начала.", invalidRecurrence: "Проверьте настройки повтора.",
+        conflictWarning: "Пересекается с:", conflictSaved: "Конфликт сохранен. Пересекается с:",
+        containsConflict: "Конфликт", containsOverdue: "Просрочено", reminderSoon: "Скоро напоминание:",
+        notificationAsk: "Включить уведомления браузера", notificationNote: "Уведомления работают только когда сайт открыт или недавно был активен.",
+        yearOverview: "Обзор нового года", quarterOverview: "Обзор квартала", previousYear: "Прошлый год",
+        previousQuarter: "Прошлый квартал", newYear: "Новый год", newQuarter: "Новый квартал",
+        selectedDay: "Выбранный день", arrangements: "дела", hours: "ч", minutes: "м",
+        malformedStorage: "Сохраненные данные были повреждены, поэтому планер открыт с чистым списком.",
+        movePrompt: "Перенести на дату (YYYY-MM-DD):", noTime: "Без времени", selectedDatePlans: "Дела выбранной даты"
+      }
+    };
+
+    const MONTHS = {
+      en: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+      he: ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"],
+      ru: ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"]
+    };
+    const DAYS = {
+      en: ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+      he: ["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"],
+      ru: ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"]
+    };
+    const SHORT_DAYS = {
+      en: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+      he: ["א","ב","ג","ד","ה","ו","ש"],
+      ru: ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"]
+    };
+
+    // #endregion
+
+    // #region Application State & DOM Element References
+    let state = {
+      arrangements: [],
+      categories: DEFAULT_CATEGORIES.slice(),
+      language: "en",
+      view: "day",
+      selectedDate: startOfDay(new Date()),
+      selectedMonthDate: startOfDay(new Date()),
+      storageWarning: ""
+    };
+
+    const els = {
+      body: document.body,
+      languageSelect: document.getElementById("languageSelect"),
+      viewTabs: document.getElementById("viewTabs"),
+      specialOverview: document.getElementById("specialOverview"),
+      todayDashboard: document.getElementById("todayDashboard"),
+      periodTitle: document.getElementById("periodTitle"),
+      prevBtn: document.getElementById("prevBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      todayBtn: document.getElementById("todayBtn"),
+      mainViewTitle: document.getElementById("mainViewTitle"),
+      mainView: document.getElementById("mainView"),
+      stats: document.getElementById("stats"),
+      upcoming: document.getElementById("upcoming"),
+      overdueList: document.getElementById("overdueList"),
+      reminders: document.getElementById("reminders"),
+      addBtn: document.getElementById("addBtn"),
+      modalBackdrop: document.getElementById("modalBackdrop"),
+      form: document.getElementById("arrangementForm"),
+      modalTitle: document.getElementById("modalTitle"),
+      closeModalBtn: document.getElementById("closeModalBtn"),
+      cancelModalBtn: document.getElementById("cancelModalBtn"),
+      deleteFromModalBtn: document.getElementById("deleteFromModalBtn"),
+      formError: document.getElementById("formError"),
+      conflictWarning: document.getElementById("conflictWarning"),
+      arrangementId: document.getElementById("arrangementId"),
+      occurrenceDateInput: document.getElementById("occurrenceDateInput"),
+      titleInput: document.getElementById("titleInput"),
+      dateInput: document.getElementById("dateInput"),
+      completedInput: document.getElementById("completedInput"),
+      startInput: document.getElementById("startInput"),
+      endInput: document.getElementById("endInput"),
+      categoryInput: document.getElementById("categoryInput"),
+      editScopeField: document.getElementById("editScopeField"),
+      editScopeInput: document.getElementById("editScopeInput"),
+      customCategoryField: document.getElementById("customCategoryField"),
+      customCategoryInput: document.getElementById("customCategoryInput"),
+      createCategoryBtn: document.getElementById("createCategoryBtn"),
+      priorityInput: document.getElementById("priorityInput"),
+      reminderInput: document.getElementById("reminderInput"),
+      recurrenceInput: document.getElementById("recurrenceInput"),
+      customRecurrenceFields: document.getElementById("customRecurrenceFields"),
+      customRecurrenceKind: document.getElementById("customRecurrenceKind"),
+      recurrenceUntilInput: document.getElementById("recurrenceUntilInput"),
+      notesInput: document.getElementById("notesInput")
+    };
+
+    // #endregion
+
+    // #region Date/Time Utilities & Formatting Helpers
+    function t(key) { return (I18N[state.language] && I18N[state.language][key]) || I18N.en[key] || key; }
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function toISO(date) { return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`; }
+    function fromISO(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return null;
+      const [y,m,d] = value.split("-").map(Number);
+      const date = new Date(y, m - 1, d);
+      return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ? date : null;
+    }
+    function startOfDay(date) { return new Date(date.getFullYear(), date.getMonth(), date.getDate()); }
+    function addDays(date, days) { const d = new Date(date); d.setDate(d.getDate() + days); return d; }
+    function addMonths(date, months) { const d = new Date(date); d.setMonth(d.getMonth() + months); return d; }
+    function sameDay(a,b) { return toISO(a) === toISO(b); }
+    function minutesFromTime(time) {
+      if (!time || !/^\d{2}:\d{2}$/.test(time)) return null;
+      const [h,m] = time.split(":").map(Number);
+      if (h > 23 || m > 59) return null;
+      return h * 60 + m;
+    }
+    function formatDate(date, includeYear = false) {
+      const months = MONTHS[state.language];
+      const days = DAYS[state.language];
+      const base = `${days[date.getDay()]}, ${months[date.getMonth()]} ${date.getDate()}`;
+      return includeYear ? `${base}, ${date.getFullYear()}` : base;
+    }
+    function formatShortDate(date) {
+      return `${MONTHS[state.language][date.getMonth()]} ${date.getDate()}`;
+    }
+    function formatPeriodTitle() {
+      const d = state.selectedDate;
+      if (state.view === "day") return formatDate(d, true);
+      if (state.view === "week") {
+        const start = weekStart(d);
+        const end = addDays(start, 6);
+        return `${formatShortDate(start)} - ${formatShortDate(end)}, ${end.getFullYear()}`;
+      }
+      if (state.view === "month") return `${MONTHS[state.language][d.getMonth()]} ${d.getFullYear()}`;
+      if (state.view === "quarter") return `Q${quarterOf(d)} ${d.getFullYear()}`;
+      return String(d.getFullYear());
+    }
+    function weekStart(date) { return addDays(startOfDay(date), -date.getDay()); }
+    function monthStart(date) { return new Date(date.getFullYear(), date.getMonth(), 1); }
+    function monthEnd(date) { return new Date(date.getFullYear(), date.getMonth()+1, 0); }
+    function quarterOf(date) { return Math.floor(date.getMonth() / 3) + 1; }
+    function quarterStart(date) { return new Date(date.getFullYear(), Math.floor(date.getMonth()/3)*3, 1); }
+    function quarterEnd(date) { const s = quarterStart(date); return new Date(s.getFullYear(), s.getMonth()+3, 0); }
+    function yearStart(date) { return new Date(date.getFullYear(), 0, 1); }
+    function yearEnd(date) { return new Date(date.getFullYear(), 11, 31); }
+    function htmlEscape(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[ch]));
+    }
+    function getPeriodRange() {
+      const d = state.selectedDate;
+      if (state.view === "day") return { start: startOfDay(d), end: startOfDay(d) };
+      if (state.view === "week") return { start: weekStart(d), end: addDays(weekStart(d), 6) };
+      if (state.view === "month") return { start: monthStart(d), end: monthEnd(d) };
+      if (state.view === "quarter") return { start: quarterStart(d), end: quarterEnd(d) };
+      return { start: yearStart(d), end: yearEnd(d) };
+    }
+
+    // #endregion
+
+    // #region localStorage: Load, Save & Data Normalization
+    function loadState() {
+      try {
+        const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+        if (["en","he","ru"].includes(settings.language)) state.language = settings.language;
+      } catch (_) {}
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (!Array.isArray(data.arrangements)) throw new Error("bad arrangements");
+        state.arrangements = data.arrangements.filter(isValidStoredArrangement).map(normalizeArrangement);
+        if (Array.isArray(data.categories)) {
+          state.categories = Array.from(new Set(DEFAULT_CATEGORIES.concat(data.categories.filter(Boolean).map(String))));
+        }
+      } catch (_) {
+        state.arrangements = [];
+        state.categories = DEFAULT_CATEGORIES.slice();
+        state.storageWarning = "malformedStorage";
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ arrangements: state.arrangements, categories: state.categories }));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ language: state.language }));
+    }
+    function isValidStoredArrangement(item) {
+      return item && typeof item === "object" && typeof item.title === "string" && fromISO(item.date);
+    }
+    function normalizeArrangement(item) {
+      return {
+        id: item.id || cryptoRandomId(),
+        title: String(item.title || "").slice(0, 120),
+        date: item.date,
+        start: /^\d{2}:\d{2}$/.test(item.start || "") ? item.start : "",
+        end: /^\d{2}:\d{2}$/.test(item.end || "") ? item.end : "",
+        category: item.category || "Other",
+        priority: PRIORITIES.includes(item.priority) ? item.priority : "schedule",
+        notes: String(item.notes || "").slice(0, 900),
+        reminder: ["none","at","5","15","30","60","1440"].includes(item.reminder) ? item.reminder : "none",
+        recurrence: item.recurrence && typeof item.recurrence === "object" ? item.recurrence : { type: "none" },
+        completed: Boolean(item.completed),
+        completions: item.completions && typeof item.completions === "object" ? item.completions : {},
+        overrides: item.overrides && typeof item.overrides === "object" ? item.overrides : {},
+        skipped: item.skipped && typeof item.skipped === "object" ? item.skipped : {},
+        createdAt: item.createdAt || new Date().toISOString()
+      };
+    }
+    function cryptoRandomId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    // #endregion
+
+    // #region RECURRENCE ENGINE — Occurrence Generation, Completion & Overdue
+    // A recurring arrangement is stored ONCE (its base `date` + `recurrence` rule) —
+    // individual dates are never duplicated into separate stored arrangements.
+    // Per-occurrence changes live in three maps on the arrangement, each keyed by
+    // the occurrence's ORIGINAL date (its date per the recurrence rule, before any
+    // override moved it):
+    //   overrides[originalISO]   -> field changes for just that occurrence
+    //                               (may include a new `date`, i.e. it was "moved")
+    //   completions[originalISO] -> true/false, completion for just that date
+    //   skipped[originalISO]     -> true if that occurrence was deleted
+    // occurrencesBetween() expands the rule + these maps into real occurrences on
+    // demand for a date range — every view (Day/Week/Month/Quarter/Year), Statistics,
+    // and Conflict Detection all read from this ONE function, so recurrence behaves
+    // consistently everywhere instead of each view re-implementing its own logic.
+    function occurrenceFor(arrangement, originalDate, forcedOverride) {
+      const originalISO = typeof originalDate === "string" ? originalDate : toISO(originalDate);
+      const override = forcedOverride || (arrangement.overrides && arrangement.overrides[originalISO]) || {};
+      const visibleISO = override.date || originalISO;
+      const completed = override.completed !== undefined ? Boolean(override.completed) : isCompleted(arrangement, originalISO);
+      return {
+        ...arrangement,
+        ...override,
+        id: arrangement.id,
+        seriesDate: arrangement.date,
+        occurrenceDate: visibleISO,
+        originalDate: originalISO,
+        occurrenceKey: `${arrangement.id}@${originalISO}`,
+        isRecurring: arrangement.recurrence && arrangement.recurrence.type !== "none",
+        completedForDate: completed
+      };
+    }
+    function isCompleted(arrangement, iso) {
+      if (arrangement.recurrence && arrangement.recurrence.type !== "none") {
+        return Boolean(arrangement.completions && arrangement.completions[iso]);
+      }
+      return Boolean(arrangement.completed);
+    }
+    function occurrenceMatchesOriginalDate(arrangement, date) {
+      const base = fromISO(arrangement.date);
+      if (!base) return false;
+      const iso = toISO(date);
+      if (iso < arrangement.date) return false;
+      if (arrangement.skipped && arrangement.skipped[iso]) return false;
+      const rec = arrangement.recurrence || { type: "none" };
+      if (rec.until && iso > rec.until) return false;
+      if (rec.type === "none") return iso === arrangement.date;
+      if (rec.type === "daily") return true;
+      if (rec.type === "weekly") return date.getDay() === base.getDay();
+      if (rec.type === "monthly") return date.getDate() === base.getDate();
+      if (rec.type === "custom") {
+        if (rec.kind === "weekday") return date.getDay() >= 1 && date.getDay() <= 5;
+        if (rec.kind === "weeklyDay") return date.getDay() === base.getDay();
+        if (rec.kind === "monthlyDate") return date.getDate() === base.getDate();
+      }
+      return false;
+    }
+    function hasIncomingRelocation(arrangement, iso) {
+      // True if some OTHER occurrence of this arrangement was moved (via override.date)
+      // to land on `iso`. Used to avoid showing both the relocated occurrence and the
+      // series' own naturally-scheduled occurrence on the same date.
+      const overrides = arrangement.overrides;
+      if (!overrides) return false;
+      return Object.keys(overrides).some(originalISO => {
+        if (originalISO === iso) return false;
+        if (arrangement.skipped && arrangement.skipped[originalISO]) return false;
+        const o = overrides[originalISO];
+        return o && o.date && o.date === iso;
+      });
+    }
+    function occurrencesBetween(start, end) {
+      const result = [];
+      for (let d = startOfDay(start); d <= end; d = addDays(d, 1)) {
+        for (const arrangement of state.arrangements) {
+          const iso = toISO(d);
+          if (occurrenceMatchesOriginalDate(arrangement, d)) {
+            const override = arrangement.overrides && arrangement.overrides[iso];
+            if ((!override || !override.date || override.date === iso) && !hasIncomingRelocation(arrangement, iso)) {
+              result.push(occurrenceFor(arrangement, iso, override));
+            }
+          }
+        }
+      }
+      for (const arrangement of state.arrangements) {
+        if (!arrangement.overrides) continue;
+        Object.keys(arrangement.overrides).forEach(originalISO => {
+          const override = arrangement.overrides[originalISO];
+          if (!override || !override.date || override.date === originalISO) return;
+          if (arrangement.skipped && arrangement.skipped[originalISO]) return;
+          if (override.date >= toISO(start) && override.date <= toISO(end)) result.push(occurrenceFor(arrangement, originalISO, override));
+        });
+      }
+      return sortOccurrences(result);
+    }
+    function sortOccurrences(items) {
+      return items.slice().sort((a,b) => {
+        if (a.occurrenceDate !== b.occurrenceDate) return a.occurrenceDate.localeCompare(b.occurrenceDate);
+        return (a.start || "99:99").localeCompare(b.start || "99:99") || a.title.localeCompare(b.title);
+      });
+    }
+    function occurrenceDateTime(occ) {
+      const date = fromISO(occ.occurrenceDate);
+      const mins = minutesFromTime(occ.start);
+      if (mins !== null) date.setMinutes(mins);
+      else date.setHours(23, 59, 59, 999);
+      return date;
+    }
+    function isOverdue(occ) {
+      return !occ.completedForDate && occurrenceDateTime(occ) < new Date();
+    }
+    function plannedMinutes(occ) {
+      const start = minutesFromTime(occ.start);
+      const end = minutesFromTime(occ.end);
+      return start !== null && end !== null && end > start ? end - start : 0;
+    }
+    // #endregion
+
+    // #region Conflict Detection & Statistics
+    function conflictsForOccurrences(items) {
+      const byDate = new Map();
+      const conflictKeys = new Set();
+      for (const item of items) {
+        if (!byDate.has(item.occurrenceDate)) byDate.set(item.occurrenceDate, []);
+        byDate.get(item.occurrenceDate).push(item);
+      }
+      for (const dayItems of byDate.values()) {
+        const timed = dayItems.filter(i => minutesFromTime(i.start) !== null && minutesFromTime(i.end) !== null && minutesFromTime(i.end) > minutesFromTime(i.start));
+        for (let i = 0; i < timed.length; i++) {
+          for (let j = i + 1; j < timed.length; j++) {
+            const a = timed[i], b = timed[j];
+            if (minutesFromTime(a.start) < minutesFromTime(b.end) && minutesFromTime(b.start) < minutesFromTime(a.end)) {
+              conflictKeys.add(a.occurrenceKey);
+              conflictKeys.add(b.occurrenceKey);
+            }
+          }
+        }
+      }
+      return conflictKeys;
+    }
+    function findConflictsForDraft(draft) {
+      if (!draft.date || !draft.start || !draft.end) return [];
+      const start = minutesFromTime(draft.start), end = minutesFromTime(draft.end);
+      if (start === null || end === null || end <= start) return [];
+      const dayItems = occurrencesBetween(fromISO(draft.date), fromISO(draft.date)).filter(i => i.occurrenceKey !== draft.occurrenceKey);
+      return dayItems.filter(i => {
+        const s = minutesFromTime(i.start), e = minutesFromTime(i.end);
+        return s !== null && e !== null && e > s && start < e && s < end;
+      });
+    }
+
+    function calculateStats(items) {
+      const conflicts = conflictsForOccurrences(items);
+      const total = items.length;
+      const completed = items.filter(i => i.completedForDate).length;
+      const overdue = items.filter(isOverdue).length;
+      const planned = items.reduce((sum, i) => sum + plannedMinutes(i), 0);
+      const priorityCounts = PRIORITIES.reduce((acc, p) => (acc[p] = items.filter(i => i.priority === p).length, acc), {});
+      return {
+        total, completed, incomplete: total - completed,
+        completion: total ? Math.round((completed / total) * 100) : 0,
+        overdue, conflicts: conflicts.size, planned, priorityCounts
+      };
+    }
+    function formatDuration(minutes) {
+      const h = Math.floor(minutes / 60), m = minutes % 60;
+      if (!minutes) return "0";
+      return `${h ? h + t("hours") : ""}${h && m ? " " : ""}${m ? m + t("minutes") : ""}`;
+    }
+
+    // #endregion
+
+    // #region Main Render Pipeline & Dashboard
+    function render() {
+      applyLanguage();
+      renderControls();
+      renderSpecialOverview();
+      renderTodayDashboard();
+      const range = getPeriodRange();
+      const periodItems = occurrencesBetween(range.start, range.end);
+      const conflicts = conflictsForOccurrences(periodItems);
+      els.periodTitle.textContent = formatPeriodTitle();
+      els.mainViewTitle.textContent = t(state.view);
+      renderMainView(periodItems, periodItems, conflicts);
+      renderStats(calculateStats(periodItems));
+      renderUpcoming();
+      renderOverdue();
+      checkInSiteReminders();
+    }
+    function applyLanguage() {
+      document.documentElement.lang = state.language;
+      els.body.classList.toggle("rtl", state.language === "he");
+      els.languageSelect.value = state.language;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (el.tagName === "OPTION") el.textContent = t(key);
+        else el.textContent = t(key);
+      });
+    }
+    function renderControls() {
+      els.viewTabs.innerHTML = VIEWS.map(view => `<button type="button" class="view-tab ${state.view === view ? "active" : ""}" data-view="${view}">${t(view)}</button>`).join("");
+    }
+    function fillSelect(select, options, value) {
+      select.innerHTML = options.map(([v,label]) => `<option value="${htmlEscape(v)}">${htmlEscape(label)}</option>`).join("");
+      select.value = value;
+    }
+    function renderSpecialOverview() {
+      const today = startOfDay(new Date());
+      const cards = [];
+      if (today.getMonth() === 0 && today.getDate() === 1) {
+        const prev = new Date(today.getFullYear() - 1, 0, 1);
+        cards.push(overviewCard(t("yearOverview"), `${t("previousYear")} ${prev.getFullYear()} · ${t("newYear")} ${today.getFullYear()}`, calculateStats(occurrencesBetween(yearStart(prev), yearEnd(prev)))));
+      }
+      if ([0,3,6,9].includes(today.getMonth()) && today.getDate() === 1) {
+        const prevQuarterDay = addDays(today, -1);
+        cards.push(overviewCard(t("quarterOverview"), `${t("previousQuarter")} Q${quarterOf(prevQuarterDay)} · ${t("newQuarter")} Q${quarterOf(today)}`, calculateStats(occurrencesBetween(quarterStart(prevQuarterDay), quarterEnd(prevQuarterDay)))));
+      }
+      if (state.storageWarning) cards.unshift(`<div class="notice">${t(state.storageWarning)}</div>`);
+      els.specialOverview.innerHTML = cards.join("");
+    }
+    function overviewCard(title, subtitle, stats) {
+      return `<details class="overview-card" open>
+        <summary>${htmlEscape(title)} - ${htmlEscape(subtitle)}</summary>
+        <div class="stats-grid" style="margin-top:10px">${statHtml(t("total"), stats.total)}${statHtml(t("completed"), stats.completed)}${statHtml(t("completion"), stats.completion + "%")}${statHtml(t("overdue"), stats.overdue)}${statHtml(t("conflicts"), stats.conflicts)}${PRIORITIES.map(p => statHtml(t(p), stats.priorityCounts[p])).join("")}</div>
+      </details>`;
+    }
+    function renderTodayDashboard() {
+      const today = startOfDay(new Date());
+      const items = occurrencesBetween(today, today);
+      const stats = calculateStats(items);
+      const next = sortOccurrences(items.filter(i => !i.completedForDate && occurrenceDateTime(i) >= new Date()))[0];
+      els.todayDashboard.innerHTML = `
+        <div class="section-title"><h2>${htmlEscape(formatDate(today))}</h2><button type="button" class="small primary" data-action="quick-add">${t("addArrangement")}</button></div>
+        <div class="today-list">${items.length ? items.slice(0,4).map(compactItemHtml).join("") : `<div class="empty">${t("noPlans")}</div>`}</div>
+        <div class="quick-stats">
+          ${statHtml(t("total"), stats.total)}
+          ${statHtml(t("completed"), stats.completed)}
+          ${statHtml(t("next"), next ? `${next.start || t("noTime")} ${htmlEscape(next.title)}` : "-")}
+        </div>`;
+    }
+    function compactItemHtml(item) {
+      return `<div><strong>${htmlEscape(item.start || t("noTime"))}</strong> - ${htmlEscape(item.title)}</div>`;
+    }
+    function renderMainView(filtered, periodItems, conflicts) {
+      if (state.view === "day") renderDay(filtered, conflicts);
+      if (state.view === "week") renderWeek(filtered, conflicts);
+      if (state.view === "month") renderMonth(periodItems);
+      if (state.view === "quarter") renderQuarter(periodItems);
+      if (state.view === "year") renderYear(periodItems);
+    }
+    // #endregion
+
+    // #region View Renderers: Day / Week / Month / Quarter / Year
+    function renderDay(items, conflicts) {
+      els.mainView.innerHTML = items.length ? `<div class="arrangements">${items.map(i => arrangementHtml(i, conflicts.has(i.occurrenceKey))).join("")}</div>` : `<div class="empty">${t("noPlans")}</div>`;
+    }
+    function renderWeek(items, conflicts) {
+      const start = weekStart(state.selectedDate);
+      let html = `<div class="grid">`;
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(start, i);
+        const dayItems = items.filter(item => item.occurrenceDate === toISO(d));
+        html += `<section class="week-day ${sameDay(d, new Date()) ? "today" : ""}">
+          <div class="day-heading"><span>${htmlEscape(formatDate(d))}</span><span>${dayItems.length}</span></div>
+          ${dayItems.length ? `<div class="arrangements">${dayItems.map(item => arrangementHtml(item, conflicts.has(item.occurrenceKey))).join("")}</div>` : `<div class="empty">${t("noPlans")}</div>`}
+        </section>`;
+      }
+      els.mainView.innerHTML = html + `</div>`;
+    }
+    function renderMonth(periodItems) {
+      const first = monthStart(state.selectedDate);
+      const selectedISO = toISO(state.selectedDate);
+      const gridStart = addDays(first, -first.getDay());
+      const conflicts = conflictsForOccurrences(periodItems);
+      let html = `<div class="calendar-grid">${SHORT_DAYS[state.language].map(d => `<div class="weekday">${d}</div>`).join("")}`;
+      for (let i = 0; i < 42; i++) {
+        const d = addDays(gridStart, i);
+        const iso = toISO(d);
+        const dayItems = periodItems.filter(item => item.occurrenceDate === iso);
+        const hasConflict = dayItems.some(item => conflicts.has(item.occurrenceKey));
+        const hasOverdue = dayItems.some(isOverdue);
+        html += `<button type="button" class="day-cell ${d.getMonth() !== first.getMonth() ? "other" : ""} ${sameDay(d, new Date()) ? "today" : ""} ${iso === selectedISO ? "selected" : ""} ${hasConflict ? "has-conflict" : ""} ${hasOverdue ? "has-overdue" : ""}" data-date="${iso}">
+          <span class="day-number">${d.getDate()}</span>
+          <span class="dots">${dayItems.slice(0,3).map(() => `<span class="dot"></span>`).join("")}</span>
+        </button>`;
+      }
+      const selectedItems = occurrencesBetween(state.selectedDate, state.selectedDate);
+      const selectedConflicts = conflictsForOccurrences(selectedItems);
+      html += `</div><div class="month-detail" style="margin-top:12px"><div class="day-heading"><span>${t("selectedDatePlans")}: ${htmlEscape(formatDate(state.selectedDate))}</span><span>${selectedItems.length}</span></div>${selectedItems.length ? `<div class="arrangements">${selectedItems.map(i => arrangementHtml(i, selectedConflicts.has(i.occurrenceKey))).join("")}</div>` : `<div class="empty">${t("noPlans")}</div>`}</div>`;
+      els.mainView.innerHTML = html;
+    }
+    function renderQuarter(periodItems) {
+      const start = quarterStart(state.selectedDate);
+      const conflicts = conflictsForOccurrences(periodItems);
+      let html = `<div class="grid quarter-grid">`;
+      for (let m = 0; m < 3; m++) html += miniMonthHtml(new Date(start.getFullYear(), start.getMonth()+m, 1), periodItems, conflicts);
+      html += `</div>`;
+      els.mainView.innerHTML = html;
+    }
+    function renderYear(periodItems) {
+      const conflicts = conflictsForOccurrences(periodItems);
+      let html = `<div class="grid year-grid">`;
+      for (let m = 0; m < 12; m++) html += miniMonthHtml(new Date(state.selectedDate.getFullYear(), m, 1), periodItems, conflicts);
+      html += `</div>`;
+      els.mainView.innerHTML = html;
+    }
+    function miniMonthHtml(date, periodItems, conflicts) {
+      const first = monthStart(date);
+      const gridStart = addDays(first, -first.getDay());
+      let daysHtml = "";
+      for (let i = 0; i < 42; i++) {
+        const d = addDays(gridStart, i);
+        if (d.getMonth() !== first.getMonth()) {
+          daysHtml += `<span class="mini-day blank"></span>`;
+          continue;
+        }
+        const iso = toISO(d);
+        const dayItems = periodItems.filter(item => item.occurrenceDate === iso);
+        const hasConflict = dayItems.some(item => conflicts.has(item.occurrenceKey));
+        daysHtml += `<span class="mini-day ${dayItems.length ? "has" : ""} ${hasConflict ? "conflict" : ""} ${sameDay(d, new Date()) ? "today" : ""}" title="${htmlEscape(formatDate(d))}: ${dayItems.length}">${d.getDate()}</span>`;
+      }
+      const monthItems = periodItems.filter(i => fromISO(i.occurrenceDate).getMonth() === date.getMonth());
+      return `<section class="quarter-month"><div class="day-heading"><span>${MONTHS[state.language][date.getMonth()]}</span><span>${monthItems.length}</span></div><div class="mini-month">${daysHtml}</div></section>`;
+    }
+    function arrangementHtml(item, hasConflict) {
+      const overdue = isOverdue(item);
+      const color = CATEGORY_COLORS[item.category] || "#697078";
+      const completeText = item.completedForDate ? t("markOpen") : t("markDone");
+      return `<article class="arrangement ${hasConflict ? "conflict" : ""} ${overdue ? "overdue" : ""} ${item.completedForDate ? "completed" : ""}" style="border-${state.language === "he" ? "right" : "left"}-color:${color}">
+        <div class="arrangement-top">
+          <div class="time-pill">${htmlEscape(item.start || t("noTime"))}${item.end ? `<br>${htmlEscape(item.end)}` : ""}</div>
+          <div>
+            <h3 class="arrangement-title">${htmlEscape(item.title)}</h3>
+            <div class="meta">
+              <span class="tag">${htmlEscape(item.category)}</span>
+              <span class="tag priority-${item.priority}">${t(item.priority)}</span>
+              ${item.completedForDate ? `<span class="tag completed-tag">${t("completed")}</span>` : ""}
+              ${hasConflict ? `<span class="tag conflict-tag">${t("containsConflict")}</span>` : ""}
+              ${overdue ? `<span class="tag conflict-tag">${t("containsOverdue")}</span>` : ""}
+            </div>
+          </div>
+        </div>
+        ${item.notes ? `<div class="notes">${htmlEscape(item.notes)}</div>` : ""}
+        <div class="actions">
+          <button type="button" class="small primary" data-action="toggle" data-id="${item.id}" data-date="${item.originalDate || item.occurrenceDate}">${completeText}</button>
+          <button type="button" class="small" data-action="edit" data-id="${item.id}" data-date="${item.originalDate || item.occurrenceDate}">${t("edit")}</button>
+          <button type="button" class="small" data-action="duplicate" data-id="${item.id}" data-date="${item.occurrenceDate}">${t("duplicate")}</button>
+          <button type="button" class="small" data-action="move" data-id="${item.id}" data-date="${item.originalDate || item.occurrenceDate}">${t("move")}</button>
+        </div>
+      </article>`;
+    }
+    // #endregion
+
+    // #region Stats / Upcoming / Overdue List Rendering
+    function renderStats(stats) {
+      const priorityStats = state.view === "day" ? "" : PRIORITIES.map(p => statHtml(t(p), stats.priorityCounts[p])).join("");
+      els.stats.innerHTML =
+        statHtml(t("total"), stats.total) +
+        statHtml(t("completed"), stats.completed) +
+        statHtml(t("incomplete"), stats.incomplete) +
+        statHtml(t("completion"), stats.completion + "%") +
+        statHtml(t("overdue"), stats.overdue) +
+        statHtml(t("conflicts"), stats.conflicts) +
+        statHtml(t("plannedTime"), formatDuration(stats.planned)) +
+        priorityStats;
+    }
+    function statHtml(label, value) {
+      return `<div class="stat-card"><strong>${htmlEscape(value)}</strong><span>${htmlEscape(label)}</span></div>`;
+    }
+    function renderUpcoming() {
+      const today = startOfDay(new Date());
+      const items = occurrencesBetween(today, addDays(today, 30)).filter(i => !i.completedForDate && occurrenceDateTime(i) >= new Date()).slice(0, 8);
+      els.upcoming.innerHTML = items.length ? `<div class="arrangements">${items.map(i => `<div class="card" style="padding:10px"><strong>${htmlEscape(relativeDateLabel(fromISO(i.occurrenceDate)))}</strong><br>${htmlEscape(i.start || t("noTime"))} - ${htmlEscape(i.title)}</div>`).join("")}</div>` : `<div class="empty">${t("noUpcoming")}</div>`;
+    }
+    function relativeDateLabel(date) {
+      const today = startOfDay(new Date());
+      if (sameDay(date, today)) return t("today");
+      if (sameDay(date, addDays(today, 1))) return t("tomorrow");
+      return formatShortDate(date);
+    }
+    function renderOverdue() {
+      const pastStart = addDays(startOfDay(new Date()), -370);
+      const items = occurrencesBetween(pastStart, startOfDay(new Date())).filter(isOverdue).slice(0, 8);
+      els.overdueList.innerHTML = items.length ? `<div class="arrangements">${items.map(i => `<div class="card" style="padding:10px"><strong>${htmlEscape(formatShortDate(fromISO(i.occurrenceDate)))} ${htmlEscape(i.start || "")}</strong><br>${htmlEscape(i.title)}<br><button type="button" class="small primary" data-action="toggle" data-id="${i.id}" data-date="${i.originalDate || i.occurrenceDate}">${t("markDone")}</button></div>`).join("")}</div>` : `<div class="empty">${t("noOverdue")}</div>`;
+    }
+    // #endregion
+
+    // #region Reminders & Browser Notifications
+    function checkInSiteReminders() {
+      const now = new Date();
+      const soon = addDays(now, 1);
+      const items = occurrencesBetween(startOfDay(now), startOfDay(soon)).filter(i => reminderDueSoon(i, now)).slice(0, 3);
+      let html = items.length ? `<div class="reminder-bar"><strong>${t("reminderSoon")}</strong> ${items.map(i => `${htmlEscape(i.start || "")} ${htmlEscape(i.title)}`).join(", ")}</div>` : "";
+      if ("Notification" in window && Notification.permission === "default") {
+        html += `<button type="button" class="small" data-action="notifications">${t("notificationAsk")}</button><div class="muted" style="margin-top:6px">${t("notificationNote")}</div>`;
+      }
+      els.reminders.innerHTML = html;
+      if ("Notification" in window && Notification.permission === "granted") {
+        items.forEach(i => maybeNotify(i));
+      }
+    }
+    function reminderDueSoon(item, now) {
+      if (item.reminder === "none" || !item.start || item.completedForDate) return false;
+      const minutes = item.reminder === "at" ? 0 : Number(item.reminder);
+      const target = occurrenceDateTime(item);
+      target.setMinutes(target.getMinutes() - minutes);
+      const diff = target.getTime() - now.getTime();
+      return diff >= 0 && diff <= 30 * 60 * 1000;
+    }
+    function maybeNotify(item) {
+      const key = `notified.${item.occurrenceKey}.${item.reminder}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+      new Notification(t("reminderSoon"), { body: `${item.start || ""} ${item.title}` });
+    }
+
+    // #endregion
+
+    // #region Modal: Open, Draft Building & Save
+    function openModal(item) {
+      const editing = Boolean(item);
+      els.modalTitle.textContent = editing ? t("editArrangement") : t("addArrangement");
+      els.arrangementId.value = editing ? item.id : "";
+      els.occurrenceDateInput.value = editing ? (item.originalDate || item.occurrenceDate || item.date) : "";
+      els.titleInput.value = editing ? item.title : "";
+      els.dateInput.value = editing ? (item.occurrenceDate || item.date) : toISO(state.selectedDate);
+      els.completedInput.value = editing ? String(Boolean(item.completedForDate ?? item.completed)) : "false";
+      els.startInput.value = editing ? item.start : "";
+      els.endInput.value = editing ? item.end : "";
+      els.customCategoryInput.value = "";
+      els.customCategoryField.classList.add("hidden");
+      fillSelect(els.categoryInput, state.categories.map(c => [c,c]).concat([["__custom", t("customCategory")]]), editing ? item.category : "Personal");
+      fillSelect(els.priorityInput, PRIORITIES.map(p => [p,t(p)]), editing ? item.priority : "schedule");
+      fillSelect(els.reminderInput, [["none",t("none")],["at",t("atTime")],["5",t("min5")],["15",t("min15")],["30",t("min30")],["60",t("hour1")],["1440",t("day1")]], editing ? item.reminder : "none");
+      fillSelect(els.recurrenceInput, [["none",t("noRepeat")],["daily",t("daily")],["weekly",t("weekly")],["monthly",t("monthly")],["custom",t("custom")]], editing ? (item.recurrence?.type || "none") : "none");
+      els.customRecurrenceKind.value = editing ? (item.recurrence?.kind || "weekday") : "weekday";
+      els.recurrenceUntilInput.value = editing ? (item.recurrence?.until || "") : "";
+      els.notesInput.value = editing ? item.notes : "";
+      els.deleteFromModalBtn.classList.toggle("hidden", !editing);
+      els.editScopeField.classList.toggle("hidden", !(editing && item.isRecurring));
+      els.editScopeInput.value = "one";
+      els.recurrenceInput.disabled = editing && item.isRecurring;
+      els.formError.textContent = "";
+      els.conflictWarning.classList.add("hidden");
+      toggleCustomRecurrence();
+      els.modalBackdrop.classList.add("open");
+      els.titleInput.focus();
+    }
+    function closeModal() { els.modalBackdrop.classList.remove("open"); }
+    function currentDraft() {
+      const id = els.arrangementId.value;
+      const category = els.categoryInput.value === "__custom" ? "" : els.categoryInput.value;
+      const originalDate = els.occurrenceDateInput.value || els.dateInput.value;
+      return {
+        id: id || cryptoRandomId(),
+        originalDate,
+        occurrenceKey: id ? `${id}@${originalDate}` : "",
+        title: els.titleInput.value.trim(),
+        date: els.dateInput.value,
+        start: els.startInput.value,
+        end: els.endInput.value,
+        category,
+        priority: els.priorityInput.value,
+        notes: els.notesInput.value.trim(),
+        reminder: els.reminderInput.value,
+        recurrence: buildRecurrence(),
+        completed: els.completedInput.value === "true",
+        completions: {},
+        overrides: {},
+        skipped: {},
+        createdAt: new Date().toISOString()
+      };
+    }
+    function buildRecurrence() {
+      const type = els.recurrenceInput.value;
+      if (type === "none") return { type: "none" };
+      const rec = { type };
+      if (type === "custom") rec.kind = els.customRecurrenceKind.value;
+      if (els.recurrenceUntilInput.value) rec.until = els.recurrenceUntilInput.value;
+      return rec;
+    }
+    function validateDraft(draft) {
+      if (!draft.title) return t("titleRequired");
+      if (!draft.date) return t("dateRequired");
+      if (!fromISO(draft.date)) return t("invalidDate");
+      if (!draft.category) return t("newCategoryName");
+      const start = minutesFromTime(draft.start), end = minutesFromTime(draft.end);
+      if ((draft.start && start === null) || (draft.end && end === null)) return t("invalidTime");
+      if (start !== null && end !== null && end <= start) return t("invalidTime");
+      if (draft.recurrence.until && (!fromISO(draft.recurrence.until) || draft.recurrence.until < draft.date)) return t("invalidRecurrence");
+      return "";
+    }
+    function saveDraft(event) {
+      event.preventDefault();
+      const draft = currentDraft();
+      const error = validateDraft(draft);
+      if (error) { els.formError.textContent = error; return; }
+      const existing = state.arrangements.find(a => a.id === draft.id);
+      if (existing) {
+        state.arrangements = applyEditToArrangement(existing, draft, els.editScopeInput.value);
+      } else {
+        state.arrangements.push(draft);
+      }
+      if (!state.categories.includes(draft.category)) state.categories.push(draft.category);
+      saveState();
+      const conflicts = findConflictsForDraft(draft);
+      if (conflicts.length) {
+        els.conflictWarning.classList.remove("hidden");
+        els.conflictWarning.textContent = `${t("conflictSaved")} ${conflicts.map(c => c.title).join(", ")}`;
+      } else {
+        closeModal();
+      }
+      render();
+    }
+    // #endregion
+
+    // #region Recurring Edit Scope — This / Future / All Occurrences
+    // Applies a save to ONE occurrence, THIS+FUTURE occurrences (splits the series
+    // in two), or ALL occurrences, per the modal's "Apply to" choice.
+    function editableFieldsFromDraft(draft) {
+      return {
+        title: draft.title,
+        date: draft.date,
+        start: draft.start,
+        end: draft.end,
+        category: draft.category,
+        priority: draft.priority,
+        notes: draft.notes,
+        reminder: draft.reminder,
+        completed: draft.completed
+      };
+    }
+    function applyEditToArrangement(existing, draft, scope) {
+      if (!existing.recurrence || existing.recurrence.type === "none") {
+        const updated = { ...existing, ...draft, completed: draft.completed, createdAt: existing.createdAt, completions: existing.completions || {}, overrides: existing.overrides || {}, skipped: existing.skipped || {} };
+        return state.arrangements.map(a => a.id === existing.id ? updated : a);
+      }
+      if (scope === "all") {
+        const updated = { ...existing, ...draft, date: draft.date, recurrence: existing.recurrence, completed: false, completions: {}, overrides: {}, skipped: {}, createdAt: existing.createdAt };
+        return state.arrangements.map(a => a.id === existing.id ? updated : a);
+      }
+      if (scope === "future") {
+        const previous = { ...existing, recurrence: { ...existing.recurrence, until: toISO(addDays(fromISO(draft.originalDate), -1)) } };
+        const nextSeries = {
+          ...existing,
+          ...draft,
+          id: cryptoRandomId(),
+          date: draft.date,
+          recurrence: { ...existing.recurrence },
+          completed: false,
+          completions: draft.completed ? { [draft.date]: true } : {},
+          overrides: {},
+          skipped: {},
+          createdAt: new Date().toISOString()
+        };
+        delete nextSeries.recurrence.until;
+        return state.arrangements.map(a => a.id === existing.id ? previous : a).concat(nextSeries);
+      }
+      const overrides = { ...(existing.overrides || {}) };
+      overrides[draft.originalDate] = editableFieldsFromDraft(draft);
+      const completions = { ...(existing.completions || {}) };
+      completions[draft.originalDate] = draft.completed;
+      return state.arrangements.map(a => a.id === existing.id ? { ...existing, overrides, completions } : a);
+    }
+    // #endregion
+
+    // #region Arrangement Actions: Complete, Duplicate, Move, Delete
+    function toggleComplete(id, iso) {
+      state.arrangements = state.arrangements.map(a => {
+        if (a.id !== id) return a;
+        if (a.recurrence && a.recurrence.type !== "none") {
+          const completions = { ...(a.completions || {}) };
+          completions[iso] = !completions[iso];
+          const overrides = { ...(a.overrides || {}) };
+          if (overrides[iso]) overrides[iso] = { ...overrides[iso], completed: completions[iso] };
+          return { ...a, completions, overrides };
+        }
+        return { ...a, completed: !a.completed };
+      });
+      saveState();
+      render();
+    }
+    function duplicateArrangement(id, iso) {
+      const original = getOccurrence(id, iso) || state.arrangements.find(a => a.id === id);
+      if (!original) return;
+      state.arrangements.push({
+        id: cryptoRandomId(),
+        title: original.title + " copy",
+        date: original.occurrenceDate || iso || original.date,
+        start: original.start,
+        end: original.end,
+        category: original.category,
+        priority: original.priority,
+        notes: original.notes,
+        reminder: original.reminder,
+        recurrence: { type: "none" },
+        completed: false,
+        completions: {},
+        overrides: {},
+        skipped: {},
+        createdAt: new Date().toISOString()
+      });
+      saveState();
+      render();
+    }
+    function moveArrangement(id, iso) {
+      const current = getOccurrence(id, iso);
+      const newDate = prompt(t("movePrompt"), current?.occurrenceDate || iso);
+      if (!fromISO(newDate)) return alert(t("invalidDate"));
+      state.arrangements = state.arrangements.map(a => {
+        if (a.id !== id) return a;
+        if (a.recurrence && a.recurrence.type !== "none") {
+          const occurrence = getOccurrence(id, iso);
+          const overrides = { ...(a.overrides || {}) };
+          overrides[iso] = { title: occurrence.title, date: newDate, start: occurrence.start, end: occurrence.end, category: occurrence.category, priority: occurrence.priority, notes: occurrence.notes, reminder: occurrence.reminder, completed: occurrence.completedForDate };
+          return { ...a, overrides };
+        }
+        return { ...a, date: newDate };
+      });
+      state.selectedDate = fromISO(newDate);
+      saveState();
+      render();
+    }
+    function deleteArrangement(id) {
+      const existing = state.arrangements.find(a => a.id === id);
+      if (!existing) return;
+      const scope = existing.recurrence && existing.recurrence.type !== "none" ? els.editScopeInput.value : "all";
+      const message = scope === "one" ? t("deleteOneConfirm") : scope === "future" ? t("deleteFutureConfirm") : existing.recurrence?.type !== "none" ? t("deleteAllConfirm") : t("deleteConfirm");
+      if (!confirm(message)) return;
+      if (!existing.recurrence || existing.recurrence.type === "none" || scope === "all") {
+        state.arrangements = state.arrangements.filter(a => a.id !== id);
+      } else if (scope === "future") {
+        state.arrangements = state.arrangements.map(a => a.id === id ? { ...a, recurrence: { ...a.recurrence, until: toISO(addDays(fromISO(els.occurrenceDateInput.value), -1)) } } : a);
+      } else {
+        const originalISO = els.occurrenceDateInput.value;
+        state.arrangements = state.arrangements.map(a => a.id === id ? { ...a, skipped: { ...(a.skipped || {}), [originalISO]: true } } : a);
+      }
+      saveState();
+      closeModal();
+      render();
+    }
+    function getOccurrence(id, originalISO) {
+      const arrangement = state.arrangements.find(a => a.id === id);
+      if (!arrangement) return null;
+      if (arrangement.recurrence && arrangement.recurrence.type !== "none") return occurrenceFor(arrangement, originalISO);
+      return occurrenceFor(arrangement, arrangement.date);
+    }
+    // #endregion
+
+    // #region Custom Category Creation
+    function createCategory() {
+      const name = els.customCategoryInput.value.trim();
+      if (!name) return;
+      if (!state.categories.includes(name)) state.categories.push(name);
+      saveState();
+      fillSelect(els.categoryInput, state.categories.map(c => [c,c]).concat([["__custom", t("customCategory")]]), name);
+      els.customCategoryInput.value = "";
+      els.customCategoryField.classList.add("hidden");
+    }
+    // #endregion
+
+    // #region Period Navigation & Modal UI Toggles
+    function navigate(delta) {
+      if (state.view === "day") state.selectedDate = addDays(state.selectedDate, delta);
+      if (state.view === "week") state.selectedDate = addDays(state.selectedDate, delta * 7);
+      if (state.view === "month") state.selectedDate = addMonths(state.selectedDate, delta);
+      if (state.view === "quarter") state.selectedDate = addMonths(state.selectedDate, delta * 3);
+      if (state.view === "year") state.selectedDate = new Date(state.selectedDate.getFullYear() + delta, state.selectedDate.getMonth(), state.selectedDate.getDate());
+      render();
+    }
+    function toggleCustomRecurrence() {
+      els.customRecurrenceFields.classList.toggle("hidden", els.recurrenceInput.value !== "custom");
+    }
+
+    // #endregion
+
+    // #region Event Listeners
+    function bindEvents() {
+      els.languageSelect.addEventListener("change", () => { state.language = els.languageSelect.value; saveState(); render(); });
+      els.viewTabs.addEventListener("click", e => {
+        const btn = e.target.closest("[data-view]");
+        if (!btn) return;
+        state.view = btn.dataset.view;
+        render();
+      });
+      els.prevBtn.addEventListener("click", () => navigate(-1));
+      els.nextBtn.addEventListener("click", () => navigate(1));
+      els.todayBtn.addEventListener("click", () => { state.selectedDate = startOfDay(new Date()); render(); });
+      els.addBtn.addEventListener("click", () => openModal(null));
+      els.todayDashboard.addEventListener("click", e => { if (e.target.closest("[data-action='quick-add']")) openModal(null); });
+      els.closeModalBtn.addEventListener("click", closeModal);
+      els.cancelModalBtn.addEventListener("click", closeModal);
+      els.modalBackdrop.addEventListener("click", e => { if (e.target === els.modalBackdrop) closeModal(); });
+      els.form.addEventListener("submit", saveDraft);
+      els.deleteFromModalBtn.addEventListener("click", () => deleteArrangement(els.arrangementId.value));
+      els.recurrenceInput.addEventListener("change", toggleCustomRecurrence);
+      els.categoryInput.addEventListener("change", () => {
+        els.customCategoryField.classList.toggle("hidden", els.categoryInput.value !== "__custom");
+        if (els.categoryInput.value === "__custom") els.customCategoryInput.focus();
+      });
+      els.createCategoryBtn.addEventListener("click", createCategory);
+      ["change","input"].forEach(eventName => {
+        [els.dateInput, els.startInput, els.endInput].forEach(input => input.addEventListener(eventName, () => {
+          const conflicts = findConflictsForDraft(currentDraft());
+          els.conflictWarning.classList.toggle("hidden", !conflicts.length);
+          els.conflictWarning.textContent = conflicts.length ? `${t("conflictWarning")} ${conflicts.map(c => c.title).join(", ")}` : "";
+        }));
+      });
+      document.addEventListener("click", e => {
+        const actionEl = e.target.closest("[data-action]");
+        if (!actionEl) return;
+        const action = actionEl.dataset.action;
+        if (action === "toggle") toggleComplete(actionEl.dataset.id, actionEl.dataset.date);
+        if (action === "edit") openModal(getOccurrence(actionEl.dataset.id, actionEl.dataset.date));
+        if (action === "duplicate") duplicateArrangement(actionEl.dataset.id, actionEl.dataset.date);
+        if (action === "move") moveArrangement(actionEl.dataset.id, actionEl.dataset.date);
+        if (action === "notifications" && "Notification" in window) Notification.requestPermission().then(render);
+      });
+      els.mainView.addEventListener("click", e => {
+        const cell = e.target.closest(".day-cell[data-date]");
+        if (!cell) return;
+        state.selectedDate = fromISO(cell.dataset.date);
+        state.view = "day";
+        render();
+      });
+    }
+
+    // #endregion
+
+    // #region App Initialization
+    loadState();
+    bindEvents();
+    render();
+    setInterval(render, 60 * 1000);
+    // #endregion
+
+  </script>
+</body>
+</html>
